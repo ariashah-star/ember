@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Give every page of the site its own real URL.
 
-index.html is the one file to edit. This script reads it plus routes.json and writes:
+_src/index.html is the one file to edit. This script reads it plus routes.json and writes:
 
   * the <head> metadata block (title, description, canonical, social cards, structured data)
     for each page, between the page-meta markers
-  * a copy of the site at each page's path, e.g. become-a-surrogate/index.html, with that
-    page shown first, so search engines and shared links see the right page
+  * a copy of the site at each page's path (index.html for the home page,
+    become-a-surrogate/index.html and so on) that holds only that page's content. The other
+    pages' <main> elements stay as empty placeholders, so crawlers that read raw HTML (search
+    engines and AI assistants) see one page per URL, and the router loads them on demand
   * 404.html, sitemap.xml and robots.txt
 
-Run it after every change to index.html or routes.json:
+Run it after every change to _src/index.html or routes.json:
 
     python3 scripts/build_pages.py          # write the files
     python3 scripts/build_pages.py --check  # fail if any file is out of date (used by CI)
@@ -77,13 +79,43 @@ def head_block(cfg, name, doc, not_found=False):
                  % (json.dumps(site), json.dumps(routes, separators=(',', ':'))))
     schemas = []
     if name == 'home' and not not_found:
+        org_id = site + '/#org'
         schemas.append({
-            '@context': 'https://schema.org', '@type': 'Organization', 'name': 'Ember Surrogacy',
-            'legalName': 'Ember Families LLC', 'url': site + '/', 'logo': site + '/favicon-512x512.png',
-            'email': 'info@embersurrogacy.com',
-            'address': {'@type': 'PostalAddress', 'streetAddress': '1 Fair Oaks St.', 'addressLocality': 'San Francisco',
-                        'addressRegion': 'CA', 'postalCode': '94110', 'addressCountry': 'US'},
-            'sameAs': ['https://www.instagram.com/embersurrogacy/', 'https://www.linkedin.com/company/ember-surrogacy'],
+            '@context': 'https://schema.org',
+            '@graph': [
+                {
+                    '@type': ['Organization', 'ProfessionalService'], '@id': org_id,
+                    'name': 'Ember Surrogacy', 'legalName': 'Ember Families LLC',
+                    'description': ('Ember Surrogacy is a boutique, high-quality gestational surrogacy agency in '
+                                    'San Francisco, California, serving U.S. and international intended parents. '
+                                    'Fewer than 2% of surrogate applicants are accepted, every journey uses '
+                                    'independent attorneys and third-party escrow, and surrogates earn up to '
+                                    '$160,000+ in total compensation.'),
+                    'url': site + '/', 'logo': site + '/favicon-512x512.png', 'image': site + cfg['defaultImage'],
+                    'email': 'info@embersurrogacy.com',
+                    'address': {'@type': 'PostalAddress', 'streetAddress': '1 Fair Oaks St.', 'addressLocality': 'San Francisco',
+                                'addressRegion': 'CA', 'postalCode': '94110', 'addressCountry': 'US'},
+                    'areaServed': ['United States', 'Worldwide'],
+                    'knowsAbout': ['Gestational surrogacy', 'Surrogate compensation', 'Surrogate screening',
+                                   'International surrogacy', 'LGBTQIA+ family building'],
+                    'sameAs': ['https://www.instagram.com/embersurrogacy/', 'https://www.linkedin.com/company/ember-surrogacy',
+                               'https://www.facebook.com/share/1FCD5ZQ6c9/'],
+                },
+                {
+                    '@type': 'Service', 'name': 'Gestational surrogacy for intended parents',
+                    'serviceType': 'Surrogacy agency', 'provider': {'@id': org_id}, 'areaServed': 'Worldwide',
+                    'description': ('Matching with a screened gestational surrogate, legal and escrow coordination, '
+                                    'and one dedicated case manager, with a personalized line-item budget.'),
+                    'url': site + cfg['routes']['parents']['path'],
+                },
+                {
+                    '@type': 'Service', 'name': 'Become a paid gestational surrogate',
+                    'serviceType': 'Surrogate program', 'provider': {'@id': org_id}, 'areaServed': 'United States',
+                    'description': ('Up to $160,000+ in total compensation, $70,000 to $110,000 base pay, your own '
+                                    'attorney, independent escrow and 24/7 case manager support.'),
+                    'url': site + cfg['routes']['surrogates']['path'],
+                },
+            ],
         })
     elif not not_found:
         schemas.append({
@@ -104,16 +136,18 @@ def head_block(cfg, name, doc, not_found=False):
 def render(doc, cfg, name, not_found=False):
     a, b = doc.index(START), doc.index(END) + len(END)
     out = doc[:a] + head_block(cfg, name, doc, not_found) + doc[b:]
-    # Show this page without waiting for JavaScript.
-    out = re.sub(r'<main class="page(?: active)?" data-page="([^"]+)">',
-                 lambda m: '<main class="page%s" data-page="%s">' % (' active' if m.group(1) == name else '', m.group(1)),
-                 out)
-    return out
+    # Keep only this page's content, shown without waiting for JavaScript. Other pages become
+    # empty placeholders; the router does a full page load when one of them is opened.
+    def page(m):
+        if m.group(1) == name:
+            return '<main class="page active" data-page="%s">%s</main>' % (m.group(1), m.group(2))
+        return '<main class="page" data-page="%s" data-empty></main>' % m.group(1)
+    return re.sub(r'<main class="page(?: active)?" data-page="([^"]+)">(.*?)</main>', page, out, flags=re.S)
 
 
 def build():
     cfg = json.loads((ROOT / 'routes.json').read_text())
-    doc = (ROOT / 'index.html').read_text()
+    doc = (ROOT / '_src' / 'index.html').read_text()
     files = {}
     for name, r in cfg['routes'].items():
         rel = r['path'].strip('/')
@@ -140,7 +174,8 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
     if check and stale:
-        print('Out of date: %s\nRun: python3 scripts/build_pages.py' % ', '.join(stale))
+        print('Out of date: %s\nEdit _src/index.html (not the generated copies), then run: '
+              'python3 scripts/build_pages.py' % ', '.join(stale))
         sys.exit(1)
     print(('Up to date.' if check else 'Wrote: %s' % (', '.join(stale) or 'nothing, all up to date')))
 
