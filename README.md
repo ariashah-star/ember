@@ -2,21 +2,21 @@
 [embersurrogacy.com](https://embersurrogacy.com/)
 
 # Page URLs and SEO
-`index.html` is the only page to edit. Each page has its own URL, title and description, listed in `routes.json` (for example `/intended-parents/`, `/become-a-surrogate/`, `/surrogate-application/`).
+`_src/index.html` is the only page to edit. The `index.html` files at the root and in each page folder are generated from it, so edits made there are lost. Each page has its own URL, title and description, listed in `routes.json` (for example `/intended-parents/`, `/become-a-surrogate/`, `/surrogate-application/`).
 
-After changing `index.html` or `routes.json`, run:
+After changing `_src/index.html` or `routes.json`, run:
 ```
 python3 scripts/build_pages.py
 ```
-This regenerates each page's copy (e.g. `become-a-surrogate/index.html`), `404.html`, `sitemap.xml` and `robots.txt`, with the right title, canonical link, social cards and FAQ structured data. Commit the generated files too. A GitHub check fails on any pull request where they are out of date.
+This regenerates the home page (`index.html`), each page's copy (e.g. `become-a-surrogate/index.html`), `404.html`, `sitemap.xml` and `robots.txt`, with the right title, canonical link, social cards and structured data. Each copy holds only its own page's content, so search engines and AI crawlers that read raw HTML see one page per URL; the router loads other pages from the server when a visitor clicks through. `llms.txt` is a hand-written summary of Ember for AI assistants; update it when key facts change (pay, screening, services). Commit the generated files too. A GitHub check fails on any pull request where they are out of date.
 
 Old `#/page` links (ads, QR codes, bookmarks) still work: they redirect to the new URL and keep their UTM parameters.
 
-To preview locally: `python3 -m http.server 3000`, then open http://localhost:3000/.
+To preview locally, run the build, then `python3 -m http.server 3000`, then open http://localhost:3000/.
 
 # Testing + Health Monitoring
 # Lead intake
-Both forms post to the **Ember Leads** Google Apps Script web app (`EMBER_LEADS_URL` in `index.html`), which runs in the info@embersurrogacy.com account. It files each lead into the **Surrogate Leads** or **IP Leads** Google Sheet, emails a new-lead alert, sends the applicant's instant reply and later follow-ups, and filters spam. The thank-you screen only shows once the script confirms the lead was saved. The script's source lives in the separate **ariashah-star/ember-leads-script** repo (`apps-script/Code.js`). Merging a change there deploys it automatically and keeps the same URL, so never edit or paste code in the Apps Script editor.
+Both forms post to the **Ember Leads** Google Apps Script web app (`EMBER_LEADS_URL` in `_src/index.html`), which runs in the info@embersurrogacy.com account. It files each lead into the **Surrogate Leads** or **IP Leads** Google Sheet, emails a new-lead alert, sends the applicant's instant reply and later follow-ups, and filters spam. The thank-you screen only shows once the script confirms the lead was saved. The script's source lives in the separate **ariashah-star/ember-leads-script** repo (`apps-script/Code.js`). Merging a change there deploys it automatically and keeps the same URL, so never edit or paste code in the Apps Script editor.
 
 ### E2E Testing
 1. Submit each form and check the lead lands in its sheet, with UTM columns filled when the link had UTMs
@@ -45,9 +45,9 @@ In the info@embersurrogacy.com gmail account.
 ### Cookie consent
 Nothing from Google or any other third party loads until the visitor clicks **Accept** on the cookie banner. Before that, `gtag()` calls are dropped and `gtag.js` is never requested. The choice is saved in the browser (`ember_cookie_consent` in localStorage), and the **Cookie Settings** link in the footer reopens the banner. Declining after accepting turns GA4 off and deletes its cookies. Browsers that send Global Privacy Control count as declined and don't see the banner. The quiz and health data pages never run analytics and don't show the banner.
 
-Any new tracker (Meta Pixel, ad tags, chat widgets) must load only from `emberLoadAnalytics` in `index.html`, never with a plain `<script src>` tag.
+Any new tracker (Meta Pixel, ad tags, chat widgets) must load only from `emberLoadAnalytics` in `_src/index.html`, never with a plain `<script src>` tag.
 
-The one exception is Cloudflare Turnstile, the spam check on the two forms. It is a strictly necessary security tool, not a tracker, so it loads without consent, and only once a visitor starts a form. It is off while `TURNSTILE_SITE_KEY` in `index.html` is empty. When turning it on, also add a sentence to the Privacy Policy's Cookies section saying the forms use Cloudflare Turnstile to block spam and that it does not receive form answers.
+The one exception is Cloudflare Turnstile, the spam check on the two forms. It is a strictly necessary security tool, not a tracker, so it loads without consent, and only once a visitor starts a form. It is off while `TURNSTILE_SITE_KEY` in `_src/index.html` is empty. When turning it on, also add a sentence to the Privacy Policy's Cookies section saying the forms use Cloudflare Turnstile to block spam and that it does not receive form answers.
 
 Fonts are self-hosted in `fonts/` (SIL Open Font License), so pages make no requests to Google Fonts.
 
