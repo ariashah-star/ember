@@ -1256,15 +1256,25 @@ toggle.addEventListener('click', () => {
 /* ---------- UTM Tracking: persist across page navigation + include in submissions ---------- */
 (function(){
   const UTM_KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id','gclid','fbclid','msclkid','gbraid','wbraid','fbadid'];
+  // ref = referral partner's link code (e.g. ?ref=inigo-garcia). It lands in "Referred by" in the lead sheets.
+  const REF_KEY = 'ref';
   const STORAGE_KEY = 'ember_utms_v1';
   // In-memory fallback so captured UTMs still reach the lead sheets even when
   // sessionStorage/localStorage is unavailable (file:// URLs, private mode, blocked storage).
   let memoryStore = {};
 
+  // Letters, numbers, spaces, dots, dashes and underscores only, at most 60 characters.
+  function cleanRef(v){
+    v = String(v || '').trim().replace(/[^A-Za-z0-9 ._-]/g, '').slice(0, 60);
+    return v;
+  }
+
   function parseCurrentUTMs(){
     const out = {};
     const searchParams = new URLSearchParams(window.location.search);
     searchParams.forEach((v,k) => { if(UTM_KEYS.includes(k)) out[k]=v; });
+    const ref = cleanRef(searchParams.get(REF_KEY));
+    if(ref) out[REF_KEY] = ref;
 
     // old #/page?utm_source=... links keep their UTMs in location.hash
     const hash = window.location.hash || '';
@@ -1272,7 +1282,10 @@ toggle.addEventListener('click', () => {
     if(qIdx !== -1){
       const hashQuery = hash.slice(qIdx+1);
       try {
-        new URLSearchParams(hashQuery).forEach((v,k) => { if(UTM_KEYS.includes(k)) out[k]=v; });
+        const hp = new URLSearchParams(hashQuery);
+        hp.forEach((v,k) => { if(UTM_KEYS.includes(k)) out[k]=v; });
+        const ref = cleanRef(hp.get(REF_KEY));
+        if(ref && !out[REF_KEY]) out[REF_KEY] = ref;
       } catch(e){}
     }
     return out;
@@ -1304,6 +1317,8 @@ toggle.addEventListener('click', () => {
 
     if(hasCurrent){
       const merged = { ...existing, ...current };
+      // The first referral partner who sent them keeps the credit, even if they come back through another link.
+      if(existing[REF_KEY]) merged[REF_KEY] = existing[REF_KEY];
       if(!existing._first_landing){
         merged._first_landing = window.location.href;
         merged._first_referrer = document.referrer || '(direct)';
@@ -1494,7 +1509,8 @@ window.EmberLeads = {
       utm_source: utms.utm_source || '', utm_medium: utms.utm_medium || '', utm_campaign: utms.utm_campaign || '',
       utm_content: utms.utm_content || '', utm_term: utms.utm_term || '',
       fbclid: utms.fbclid || '', gclid: utms.gclid || '',
-      landing_page: utms._first_landing || '', referrer: utms._first_referrer || ''
+      landing_page: utms._first_landing || '', referrer: utms._first_referrer || '',
+      referred_by: utms.ref || ''
     }, fields);
     window.EmberLog && window.EmberLog('Lead submitting', body);
     try {
