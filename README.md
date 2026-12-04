@@ -70,6 +70,9 @@ First Seen: 2026-07-21T15:13:37.062Z
 Raw: utm_source=linkedin&utm_medium=social&utm_campaign=test_q3
 ```
 
+### Referral partner links
+Add `?ref=<name>` to any page link (e.g. `https://embersurrogacy.com/surrogate-application/?ref=inigo-garcia`) and the lead lands with **Referred by: Inigo Garcia** in the lead sheet. It persists across navigation and return visits, and the first partner keeps the credit. See [UTM_GUIDE.md](./UTM_GUIDE.md#recruiter-and-partner-links-ref).
+
 ### UTM Based Links
 
 Full detailed guide with copy-paste links for every channel (Instagram, Facebook, Google, LinkedIn, Newsletter, Podcast, Referral Partners, QR Codes, A/B testing):

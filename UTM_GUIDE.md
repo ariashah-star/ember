@@ -132,6 +132,19 @@ https://embersurrogacy.com/surrogate-application/?utm_source=referral_partner&ut
 
 **Use case:** Physical / offline attribution. One `utm_source` per clinic (`ccrm`, `shady_grove`, `rma`) lets you calculate referral value per clinic partnership.
 
+### Recruiter and partner links (`?ref=`)
+
+Give each recruiter or referral partner their own link by adding `ref=` with their name in lowercase, words joined by dashes:
+
+```
+https://embersurrogacy.com/surrogate-application/?ref=inigo-garcia
+```
+
+- Every lead who arrives through it gets **Referred by: Inigo Garcia** in the lead sheet (the dashes become spaces and each word is capitalized). It works on any page and either form, and it's kept while they click around the site and if they come back later on the same device.
+- The first partner who sent someone keeps the credit. A later `ref=` link, ad or UTM link doesn't replace it.
+- `ref=` can be combined with UTMs, e.g. `?ref=inigo-garcia&utm_source=recruiter&utm_medium=referral`, if you also want it in GA4.
+- A new recruiter needs no code change: just make them a link with their own name.
+
 ## 8. A/B Testing CTAs (on-site or across assets)
 This architecture stores `_first_landing` + `_first_referrer` + `_first_seen` (index.html:1285-1288), so if a user lands via `?utm_source=instagram` on `/` and later navigates to `/surrogate-application/` and submits, attribution still shows Original Landing = Instagram. Use `utm_content` to differentiate which button drove it:
 
