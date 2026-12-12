@@ -57,6 +57,11 @@
       "path": "/terms-of-service/",
       "title": "Terms of Service | Ember Surrogacy",
       "description": "The terms that apply when you use the Ember Surrogacy website, forms, and eligibility quiz."
+    },
+    "accessibility": {
+      "path": "/accessibility/",
+      "title": "Accessibility Statement | Ember Surrogacy",
+      "description": "Ember Surrogacy's commitment to an accessible website, the standard we aim for (WCAG 2.2 AA), and how to get help or report a barrier."
     }
   }
 }
