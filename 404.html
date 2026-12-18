@@ -836,6 +836,17 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
   .apply-hero{padding-top:1.75rem}
   .apply-hero h1{margin:.7rem 0 .6rem}
 }
+/* Phones: a tighter intro, so the headline and the first answer buttons both fit on arrival */
+@media (max-width:600px){
+  .apply-hero{padding-top:1.25rem}
+  .apply-hero h1{font-size:1.95rem;margin:.5rem 0 .5rem}
+  .apply-intro p{font-size:.98rem;line-height:1.55}
+  .apply-intro .learn-more{margin-top:.5rem;font-size:.88rem}
+  .apply-grid{gap:1.1rem}
+  .apply-grid .form-card{padding-top:1.2rem}
+  .apply-grid .quiz-count{margin-bottom:.9rem}
+  .apply-grid .quiz-q{font-size:1.3rem;margin-bottom:1.1rem}
+}
 .quiz-progress{height:5px;border-radius:999px;background:rgba(59,38,32,.12);overflow:hidden;margin-bottom:.7rem}
 .quiz-progress span{display:block;height:100%;width:0;background:var(--ember);border-radius:999px;transition:width .3s ease}
 .quiz-count{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ember);margin-bottom:1.6rem}
@@ -853,6 +864,8 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
 .quiz-back:hover{color:var(--ember)}
 .quiz-back[hidden]{visibility:hidden}
 .quiz-hint{font-size:.85rem;color:var(--espresso-soft);margin:-1rem 0 1.4rem}
+.quiz-options.pair{display:grid;grid-template-columns:1fr 1fr}
+.quiz-options.pair .quiz-option{text-align:center}
 .quiz-options.multi{margin-bottom:1.2rem}
 .quiz-option.multi{display:flex;align-items:center;gap:.8rem;padding:.85rem 1.1rem}
 .quiz-option.multi::before{content:'';flex:none;width:1.1rem;height:1.1rem;border:1.5px solid rgba(59,38,32,.35);border-radius:4px;background:var(--white)}
@@ -1806,14 +1819,14 @@ window.emberFieldError = function(errEl, field, msg){
   const hasIud = a => a.iud === 'Yes';
   // A step with `when` is skipped unless when(answers) is true.
   const steps = [
-    {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
-    {tag:'About you', q:'Which state do you live in?', key:'state', input:'select', placeholder:'Select your state', choices:STATES},
-    {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', key:'citizen', options:['Yes','No']},
     {tag:'Pregnancy history', q:'Have you given birth to at least one child of your own?', key:'given_birth', options:['Yes','No']},
     {tag:'Pregnancy history', q:'How many times have you given birth?', key:'births', options:['1','2','3','4','5','6 or more'], when:hadBirth},
     {tag:'Pregnancy history', q:'How many of those births were C-sections?', key:'c_sections', options:['None','1','2','3 or more'], when:hadBirth},
     {tag:'Pregnancy history', q:'Have your pregnancies been healthy and full-term?', key:'healthy_preg', options:['Yes','No'], when:hadBirth},
     {tag:'Pregnancy history', q:'Are you currently raising a child of your own?', key:'raising_child', options:['Yes','No']},
+    {tag:'About you', q:'Which state do you live in?', key:'state', input:'select', placeholder:'Select your state', choices:STATES},
+    {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', key:'citizen', options:['Yes','No']},
+    {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
     {tag:'Health', q:'What are your height and weight?', key:'body', input:'body'},
     {tag:'Health', q:'Have you ever had weight-loss surgery, an eating disorder in the last 5 years, or a history of serious mental illness or suicidal thoughts?', hint:'Mild anxiety, depression, or postpartum depression doesn’t count here.', key:'health_history', options:['No','Yes']},
     {tag:'Health', q:'Do you currently have an IUD?', hint:'This includes hormonal IUDs like Mirena, Kyleena, Liletta, or Skyla, and copper IUDs like Paragard. Saying yes won\u2019t rule you out.', key:'iud', options:['No','Yes']},
@@ -1847,6 +1860,27 @@ window.emberFieldError = function(errEl, field, msg){
   const parseDob = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
   const ageFrom = d => { const n = new Date(); let y = n.getFullYear()-d.getFullYear(); if(n.getMonth()<d.getMonth() || (n.getMonth()===d.getMonth() && n.getDate()<d.getDate())) y--; return y; };
   const shown = i => !steps[i].when || steps[i].when(state.answers);
+
+  // ---- Anonymous drop-off count ----
+  // When the visitor hides or leaves the page, tell Ember's lead script which question was the
+  // furthest this visit reached (only its short name, like "dob"), so the team can see where
+  // people stop. Nothing else is sent: no answers, name, contact details, cookie or ID, and it
+  // never goes to Meta, Google Analytics or any other third party. If the visitor comes back and
+  // gets further, the next report names the step it replaces, so each visit is counted once.
+  const progress = { furthest: 0, reported: '' };
+  const reportProgress = key => {
+    if(progress.reported === 'submitted') return; // finished: leaving for the thank-you page changes nothing
+    key = key || (progress.furthest >= steps.length ? 'review' : steps[progress.furthest].key);
+    if(key === progress.reported) return;
+    const from = progress.reported;
+    progress.reported = key;
+    try {
+      fetch(EMBER_LEADS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ form: 'quiz_progress', step: key, from }) });
+    } catch(e){}
+  };
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') reportProgress(); });
+  window.addEventListener('pagehide', () => reportProgress());
   // moved: the visitor has answered or gone back, so focus follows them to the new question.
   const next = () => { do { state.i++; } while(state.i < steps.length && !shown(state.i)); state.moved = true; render(); };
   const prev = () => { do { state.i--; } while(state.i > 0 && !shown(state.i)); state.moved = true; render(); };
@@ -1873,10 +1907,14 @@ window.emberFieldError = function(errEl, field, msg){
   function setProgress(){
     const total = totalNow(), at = steps.slice(0, state.i).filter((_, i) => counted(i)).length;
     bar.style.width = (at/total*100)+'%';
-    count.textContent = 'Step '+Math.min(at+1,total)+' of '+total;
+    // Time left instead of "Step 1 of 22", which reads as long next to "about 2 minutes".
+    // About 6 seconds a question; the review step counts as one.
+    const left = total - at;
+    count.textContent = at === 0 ? 'Takes about 2 minutes' : left <= 3 ? 'Almost done' : 'About ' + Math.max(1, Math.round(left * 6 / 60)) + ' min left';
   }
   function render(){
     if(!state.started) state.started = Date.now();
+    if(state.i > progress.furthest) progress.furthest = state.i;
     // Carry the state picked in the pay estimator into the quiz.
     if(!state.answers.state){ try { const est = sessionStorage.getItem('ember_estimator_state'); if(est && STATES.includes(est)) state.answers.state = est; } catch(e){} }
     setProgress();
@@ -1886,7 +1924,8 @@ window.emberFieldError = function(errEl, field, msg){
     if(s.hint) html += '<p class="quiz-hint" id="quizHint">'+esc(s.hint)+'</p>';
     const described = (s.hint ? 'quizHint ' : '') + 'quizFieldErr';
     if(s.options){
-      html += '<div class="quiz-options" role="group" aria-labelledby="quizQ">';
+      // Two short answers (Yes/No) sit side by side, so they fit on screen with the question.
+      html += '<div class="quiz-options'+(s.options.length===2 ? ' pair' : '')+'" role="group" aria-labelledby="quizQ">';
       s.options.forEach(opt => {
         const on = state.answers[s.key]===opt;
         html += '<button type="button" class="quiz-option'+(on?' selected':'')+'" aria-pressed="'+on+'" data-opt="'+esc(opt)+'">'+esc(opt)+'</button>';
@@ -2001,7 +2040,8 @@ window.emberFieldError = function(errEl, field, msg){
     } else {
       const input = document.getElementById('quizInput');
       const cont = document.getElementById('quizContinue');
-      setTimeout(() => input.focus(), 30);
+      // Not on page load: focusing would scroll the phone past the headline to a bare field.
+      if(state.moved) setTimeout(() => input.focus(), 30);
       const errEl = document.getElementById('quizFieldErr');
       const fail = msg => { input.style.borderColor = 'var(--ember)'; input.setAttribute('aria-invalid', 'true'); if(errEl) errEl.textContent = msg; input.focus(); };
       // Phone: format as (555) 555-5555 while typing.
@@ -2142,6 +2182,7 @@ window.emberFieldError = function(errEl, field, msg){
       noRef.name = 'referrer'; noRef.content = 'no-referrer';
       document.head.appendChild(noRef);
       // replace: Back from the thank-you page skips the finished quiz.
+      reportProgress('submitted');
       location.replace(window.EMBER_ROUTES['thank-you'].path);
     };
   }
