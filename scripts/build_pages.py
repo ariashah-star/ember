@@ -57,9 +57,9 @@ def head_block(cfg, name, doc, not_found=False):
         '<title>%s</title>' % e(r['title']),
         '<meta name="description" content="%s">' % e(r['description']),
     ]
-    if not_found:
+    if not_found or r.get('noindex'):
         lines.append('<meta name="robots" content="noindex">')
-    else:
+    if not not_found:
         lines.append('<link rel="canonical" href="%s">' % e(url))
     lines += [
         '<meta property="og:type" content="website">',
@@ -117,7 +117,7 @@ def head_block(cfg, name, doc, not_found=False):
                 },
             ],
         })
-    elif not not_found:
+    elif not not_found and not r.get('noindex'):
         schemas.append({
             '@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': site + '/'},
@@ -156,7 +156,7 @@ def build():
     files['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                             + ''.join('  <url><loc>%s%s</loc></url>\n' % (cfg['site'], r['path'])
-                                      for r in cfg['routes'].values())
+                                      for r in cfg['routes'].values() if not r.get('noindex'))
                             + '</urlset>\n')
     files['robots.txt'] = 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' % cfg['site']
     return files

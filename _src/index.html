@@ -71,13 +71,14 @@ window.fakeUsPhone = function(d){
     set(analytics){
       try { localStorage.setItem(this.KEY, JSON.stringify({ analytics: analytics, date: new Date().toISOString() })); } catch(e){}
       if(analytics){ window.emberLoadAnalytics(); return; }
-      // Withdrawn: stop all sending and remove the Google Analytics cookies already set.
+      // Withdrawn: stop all sending and remove the Google Analytics and Meta cookies already set.
       window.emberAnalyticsOn = false;
+      if(window.fbq) window.fbq('consent', 'revoke');
       window.emberSyncGaDisable();
       const host = location.hostname.replace(/^www\./, '');
       document.cookie.split(';').forEach(function(c){
         const name = c.split('=')[0].trim();
-        if(!/^_ga/.test(name)) return;
+        if(!/^(_ga|_fbp$|_fbc$)/.test(name)) return;
         ['', '; domain=' + host, '; domain=.' + host].forEach(function(d){ document.cookie = name + '=; Max-Age=0; path=/' + d; });
       });
     }
@@ -94,6 +95,52 @@ window.fakeUsPhone = function(d){
     tag.async = true;
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-BVRBX1FZB1';
     document.head.appendChild(tag);
+    window.emberLoadMetaPixel();
+  };
+  // ---- Meta Pixel: only on the thank-you page, only after Accept, one Lead event per application ----
+  // Paste the Pixel ID from Meta Events Manager here. While it is empty the Pixel never loads.
+  window.EMBER_META_PIXEL_ID = '';
+  // The quiz sets this one-time marker in sessionStorage right before it sends the applicant to
+  // /thank-you/. It holds only a timestamp, never an answer. Visiting /thank-you/ directly or
+  // reloading it after the Lead was sent fires nothing.
+  window.EMBER_PENDING_LEAD_KEY = 'ember_pending_lead';
+  window.emberLoadMetaPixel = function(){
+    const id = String(window.EMBER_META_PIXEL_ID || '').trim();
+    if(!/^\d{10,20}$/.test(id)) return;
+    if(!window.emberAnalyticsOn || navigator.globalPrivacyControl === true) return;
+    // Never on any page but /thank-you/ (so never on the quiz or health data pages).
+    if(window.emberPageFor() !== 'thank-you' || location.search || location.hash) return;
+    if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', window.emberLoadMetaPixel, { once: true }); return; }
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem(window.EMBER_PENDING_LEAD_KEY) || 'null'); } catch(e){}
+    if(!pending || !(Date.now() - pending.t < 30 * 60 * 1000)) return;
+    try { sessionStorage.removeItem(window.EMBER_PENDING_LEAD_KEY); } catch(e){}
+    // The Pixel loads on this clean page, not the ad's landing page, so it can't read the click ID
+    // from the URL. Hand it the saved Facebook click ID in Meta's own _fbc cookie format so the
+    // Lead is credited to the ad. This is the ad click ID only, never anything from the quiz.
+    try {
+      const fbclid = (window.EmberUTMs && window.EmberUTMs.get().fbclid) || '';
+      if(fbclid && /^[\w-]{10,500}$/.test(fbclid) && !/(^|;\s*)_fbc=/.test(document.cookie)){
+        document.cookie = '_fbc=fb.1.' + Date.now() + '.' + fbclid + '; Max-Age=7776000; path=/; SameSite=Lax; Secure';
+      }
+    } catch(e){}
+    if(!window.fbq){
+      /* Meta's standard base code (without its automatic PageView) */
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+      n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+      document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      // No automatic page views on URL changes, and no automatic events: Meta's autoConfig reads
+      // buttons and page metadata, which we don't want it to see.
+      window.fbq.disablePushState = true;
+      window.fbq('set', 'autoConfig', false, id);
+      window.fbq('consent', 'grant');
+      // No advanced matching: no email, phone or name is ever passed to init.
+      window.fbq('init', id);
+    }
+    // One standard Lead event with no custom parameters.
+    window.fbq('track', 'Lead');
   };
   // Old #/page links (ads, QR codes, bookmarks) move to the page's clean URL, keeping their
   // UTM parameters, before Google Analytics records the visit.
@@ -109,6 +156,9 @@ window.fakeUsPhone = function(d){
     const qs = params.toString();
     history.replaceState(null, '', route.path + (qs ? '?' + qs : '') + (anchor ? '#' + anchor : ''));
   })();
+  // The thank-you page's address never carries anything (no UTMs, click IDs or other parameters),
+  // so nothing but the bare /thank-you/ URL can reach Google or Meta from it.
+  if(window.emberPageFor() === 'thank-you' && (location.search || location.hash)) history.replaceState(null, '', window.EMBER_ROUTES['thank-you'].path);
   window.emberSyncGaDisable();
   window.addEventListener('popstate', function(){ window.emberSyncGaDisable(); });
   if((window.EmberConsent.get() || {}).analytics === true) window.emberLoadAnalytics();
@@ -1653,19 +1703,30 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
             <strong>Your privacy matters.</strong> The information you share here is used only to evaluate your eligibility for our program and to contact you. It is kept confidential, is never sold, and is not shared with unrelated third parties for their own marketing. This quiz is for informational purposes and does not constitute medical or legal advice. See our <a href="/privacy-policy/" data-route>Privacy Policy</a> for details.
           </p>
         </div>
-        <div class="form-card quiz-card" id="quizSuccess" style="display:none;text-align:center">
-          <div class="quiz-check" aria-hidden="true">&#10003;</div>
-          <h3 id="quizThanks" tabindex="-1" style="font-size:1.5rem;margin-bottom:.8rem;outline:none">Thank you.</h3>
-          <div id="quizSuccessReview">
-            <p style="color:var(--espresso-soft)">A member of our team will reach out within 1-3 business days. We look forward to meeting you.</p>
-            <p class="spam-note">We&rsquo;ve also just sent you a confirmation email. Don&rsquo;t see it within 5 minutes? Please check your spam or junk folder and search for an email from <a href="mailto:info@embersurrogacy.com">info@embersurrogacy.com</a>.</p>
-          </div>
-          <div id="quizSuccessBooking" style="display:none">
-            <p style="color:var(--espresso-soft)">Check your inbox, we&rsquo;ve just emailed you a link to pick a time for a call with our team. We look forward to meeting you.</p>
-            <p class="spam-note">Don&rsquo;t see it within 5 minutes? Please check your spam or junk folder and search for an email from <a href="mailto:info@embersurrogacy.com">info@embersurrogacy.com</a>.</p>
-          </div>
-          <a href="/" data-route class="btn btn-ember" style="margin-top:1.6rem">Back to home</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================================================== -->
+<!-- THANK YOU (after the surrogate quiz)               -->
+<!-- The only page the Meta Pixel may load on. Its URL and content never include quiz answers.   -->
+<!-- ================================================== -->
+<main class="page" data-page="thank-you">
+  <div class="page-hero apply-hero">
+    <div class="wrap" style="max-width:640px">
+      <div class="form-card quiz-card" id="quizSuccess" style="text-align:center">
+        <div class="quiz-check" aria-hidden="true">&#10003;</div>
+        <h1 id="quizThanks" tabindex="-1" style="font-size:1.5rem;margin-bottom:.8rem;outline:none">Thank you.</h1>
+        <div id="quizSuccessReview">
+          <p style="color:var(--espresso-soft)">A member of our team will reach out within 1-3 business days. We look forward to meeting you.</p>
+          <p class="spam-note">We&rsquo;ve also just sent you a confirmation email. Don&rsquo;t see it within 5 minutes? Please check your spam or junk folder and search for an email from <a href="mailto:info@embersurrogacy.com">info@embersurrogacy.com</a>.</p>
         </div>
+        <div id="quizSuccessBooking" style="display:none">
+          <p style="color:var(--espresso-soft)">Check your inbox, we&rsquo;ve just emailed you a link to pick a time for a call with our team. We look forward to meeting you.</p>
+          <p class="spam-note">Don&rsquo;t see it within 5 minutes? Please check your spam or junk folder and search for an email from <a href="mailto:info@embersurrogacy.com">info@embersurrogacy.com</a>.</p>
+        </div>
+        <a href="/" data-route class="btn btn-ember" style="margin-top:1.6rem">Back to home</a>
       </div>
     </div>
   </div>
@@ -1927,7 +1988,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
       <p>We use a range of administrative, technical, and physical safeguards designed to protect your personal information when you provide, submit, or access it. No method of transmission or storage is completely secure, so while we work to protect your information, we cannot guarantee absolute security. Where you are given or choose a password for any part of our site, you are responsible for keeping it confidential.</p>
 
       <h3 id="cookies">Cookies</h3>
-      <p>We use a small amount of browser storage that the site needs to work, such as remembering your cookie choice and which link or ad brought you to our site, which we include with any form you submit so we can follow up. With your permission, we also use Google Analytics cookies to understand site traffic and improve our site. Google Analytics does not load until you click Accept on our cookie banner, never runs on our eligibility quiz or Consumer Health Data Privacy pages, and is treated as declined if your browser sends a Global Privacy Control signal. You can change your choice at any time with the Cookie Settings link at the bottom of every page. Our fonts and images are served from our own site, not from third parties. To block spam, our forms use Cloudflare Turnstile, a security check that loads only once you start filling in a form. It does not receive your form answers and is not used for tracking or advertising.</p>
+      <p>We use a small amount of browser storage that the site needs to work, such as remembering your cookie choice and which link or ad brought you to our site, which we include with any form you submit so we can follow up. With your permission, we also use Google Analytics cookies to understand site traffic and improve our site. Google Analytics does not load until you click Accept on our cookie banner, never runs on our eligibility quiz or Consumer Health Data Privacy pages, and is treated as declined if your browser sends a Global Privacy Control signal. With the same permission, after you submit our surrogate eligibility quiz, the separate thank-you page loads the Meta Pixel from Meta Platforms, Inc. It tells Meta only that someone who clicked one of our Facebook or Instagram ads submitted an application, so we can measure and improve our ads. Meta may use its own cookies (such as _fbp and _fbc) to connect that to the ad you clicked. The Meta Pixel never runs on the quiz or on any other page, and never receives your quiz answers, name, email, phone number or any health information. You can change your choice at any time with the Cookie Settings link at the bottom of every page. Our fonts and images are served from our own site, not from third parties. To block spam, our forms use Cloudflare Turnstile, a security check that loads only once you start filling in a form. It does not receive your form answers and is not used for tracking or advertising.</p>
 
       <p>For details on how we handle health information shared in our surrogate eligibility quiz, see our <a href="/health-data-privacy/" data-route>Consumer Health Data Privacy Policy</a>.</p>
 
@@ -1993,7 +2054,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
       <p>We collect this information only after you give separate consent on the quiz. You can withdraw your consent at any time by emailing <a href="mailto:info@embersurrogacy.com">info@embersurrogacy.com</a>.</p>
 
       <h2>Who we share it with</h2>
-      <p>We share it only with service providers that process it on our behalf to receive and store your application: our email and cloud storage provider, Google Workspace, where your application is kept in an access-restricted account. They may not use it for their own purposes. We do not share it with affiliates or any other third parties without your separate consent, unless required by law.</p>
+      <p>We share it only with service providers that process it on our behalf to receive and store your application: our email and cloud storage provider, Google Workspace, where your application is kept in an access-restricted account. They may not use it for their own purposes. We never send your quiz answers or any health information to advertising or analytics companies such as Meta or Google. We do not share it with affiliates or any other third parties without your separate consent, unless required by law.</p>
 
       <h2>How long we keep it</h2>
       <p>We keep your quiz answers only for as long as we need them to evaluate your application, support your journey if we work together, and meet our legal obligations, as described in our <a href="/privacy-policy/" data-route>Privacy Policy</a>.</p>
@@ -2208,7 +2269,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
 </footer>
 
 <div class="cookie-banner" id="cookieBanner" role="region" aria-label="Cookie preferences" hidden>
-  <p>May we use analytics cookies<span class="cookie-more"> to improve our site</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
+  <p>May we use analytics and advertising cookies<span class="cookie-more"> to improve our site and ads</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
   <div class="cookie-actions">
     <button type="button" class="cookie-btn" data-consent="decline">Decline</button>
     <button type="button" class="cookie-btn" data-consent="accept">Accept</button>
@@ -2892,7 +2953,6 @@ window.emberFieldError = function(errEl, field, msg){
   const bar = document.getElementById('quizBar');
   const count = document.getElementById('quizCount');
   const card = document.getElementById('quizCard');
-  const success = document.getElementById('quizSuccess');
   const state = {i:0, answers:{}, started:0};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // Date of birth arrives as YYYY-MM-DD; parse as a local date so it never shifts a day.
@@ -3152,22 +3212,38 @@ window.emberFieldError = function(errEl, field, msg){
         e.textContent = 'Something went wrong. Please email info@embersurrogacy.com.';
         return;
       }
-      // Only surrogates who were just emailed a scheduling link see the booking message.
-      document.getElementById('quizSuccessBooking').style.display = res.booking ? '' : 'none';
-      document.getElementById('quizSuccessReview').style.display = res.booking ? 'none' : '';
-      card.style.display = 'none';
-      success.style.display = '';
-      window.scrollTo({top:0, behavior:'instant'});
-      document.getElementById('quizThanks').focus({preventScroll:true});
+      // Saved. Move to the separate /thank-you/ page (the only page the Meta Pixel may run on).
+      // Which message it shows (booking link or "we'll reach out") stays in this tab's
+      // sessionStorage, so the URL is identical for every applicant and carries no answers.
+      try {
+        sessionStorage.setItem('ember_thanks_variant', res.booking ? 'booking' : 'review');
+        sessionStorage.setItem(window.EMBER_PENDING_LEAD_KEY, JSON.stringify({ t: Date.now() }));
+      } catch(e){}
+      // Send no Referer, so the thank-you page (and anything on it) can't see the quiz URL.
+      const noRef = document.createElement('meta');
+      noRef.name = 'referrer'; noRef.content = 'no-referrer';
+      document.head.appendChild(noRef);
+      // replace: Back from the thank-you page skips the finished quiz.
+      location.replace(window.EMBER_ROUTES['thank-you'].path);
     };
   }
   window.resetQuiz = function(){
     state.i = 0; state.answers = {}; state.started = 0; state.moved = false;
     card.style.display = '';
-    success.style.display = 'none';
     render();
   };
   render();
+})();
+
+/* ---------- Thank-you page: show the message the quiz picked (booking link or review) ---------- */
+(function(){
+  const booking = document.getElementById('quizSuccessBooking');
+  const review = document.getElementById('quizSuccessReview');
+  if(!booking || !review) return;
+  let variant = '';
+  try { variant = sessionStorage.getItem('ember_thanks_variant') || ''; } catch(e){}
+  booking.style.display = variant === 'booking' ? '' : 'none';
+  review.style.display = variant === 'booking' ? 'none' : '';
 })();
 
 /* ---------- Init ---------- */
