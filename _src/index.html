@@ -99,6 +99,8 @@ window.fakeUsPhone = function(d){
   };
   // ---- Meta Pixel: only on the thank-you page, only after Accept, one Lead event per application ----
   // Paste the Pixel ID from Meta Events Manager here. While it is empty the Pixel never loads.
+  // It is empty on purpose: Ember runs its ads on UTM tags only. Before adding an ID, also update the
+  // cookie banner, Privacy Policy and Health Data Privacy Policy to disclose the Meta Pixel.
   window.EMBER_META_PIXEL_ID = '';
   // The quiz sets this one-time marker in sessionStorage right before it sends the applicant to
   // /thank-you/. It holds only a timestamp, never an answer. Visiting /thank-you/ directly or
@@ -1988,7 +1990,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
       <p>We use a range of administrative, technical, and physical safeguards designed to protect your personal information when you provide, submit, or access it. No method of transmission or storage is completely secure, so while we work to protect your information, we cannot guarantee absolute security. Where you are given or choose a password for any part of our site, you are responsible for keeping it confidential.</p>
 
       <h3 id="cookies">Cookies</h3>
-      <p>We use a small amount of browser storage that the site needs to work, such as remembering your cookie choice and which link or ad brought you to our site, which we include with any form you submit so we can follow up. With your permission, we also use Google Analytics cookies to understand site traffic and improve our site. Google Analytics does not load until you click Accept on our cookie banner, never runs on our eligibility quiz or Consumer Health Data Privacy pages, and is treated as declined if your browser sends a Global Privacy Control signal. With the same permission, after you submit our surrogate eligibility quiz, the separate thank-you page loads the Meta Pixel from Meta Platforms, Inc. It tells Meta only that someone who clicked one of our Facebook or Instagram ads submitted an application, so we can measure and improve our ads. Meta may use its own cookies (such as _fbp and _fbc) to connect that to the ad you clicked. The Meta Pixel never runs on the quiz or on any other page, and never receives your quiz answers, name, email, phone number or any health information. You can change your choice at any time with the Cookie Settings link at the bottom of every page. Our fonts and images are served from our own site, not from third parties. To block spam, our forms use Cloudflare Turnstile, a security check that loads only once you start filling in a form. It does not receive your form answers and is not used for tracking or advertising.</p>
+      <p>We use a small amount of browser storage that the site needs to work, such as remembering your cookie choice and which link or ad brought you to our site, which we include with any form you submit so we can follow up. With your permission, we also use Google Analytics cookies to understand site traffic and improve our site. Google Analytics does not load until you click Accept on our cookie banner, never runs on our eligibility quiz or Consumer Health Data Privacy pages, and is treated as declined if your browser sends a Global Privacy Control signal. You can change your choice at any time with the Cookie Settings link at the bottom of every page. Our fonts and images are served from our own site, not from third parties. To block spam, our forms use Cloudflare Turnstile, a security check that loads only once you start filling in a form. It does not receive your form answers and is not used for tracking or advertising.</p>
 
       <p>For details on how we handle health information shared in our surrogate eligibility quiz, see our <a href="/health-data-privacy/" data-route>Consumer Health Data Privacy Policy</a>.</p>
 
@@ -2269,7 +2271,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
 </footer>
 
 <div class="cookie-banner" id="cookieBanner" role="region" aria-label="Cookie preferences" hidden>
-  <p>May we use analytics and advertising cookies<span class="cookie-more"> to improve our site and ads</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
+  <p>May we use analytics cookies<span class="cookie-more"> to improve our site</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
   <div class="cookie-actions">
     <button type="button" class="cookie-btn" data-consent="decline">Decline</button>
     <button type="button" class="cookie-btn" data-consent="accept">Accept</button>

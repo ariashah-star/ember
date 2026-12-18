@@ -99,6 +99,8 @@ window.fakeUsPhone = function(d){
   };
   // ---- Meta Pixel: only on the thank-you page, only after Accept, one Lead event per application ----
   // Paste the Pixel ID from Meta Events Manager here. While it is empty the Pixel never loads.
+  // It is empty on purpose: Ember runs its ads on UTM tags only. Before adding an ID, also update the
+  // cookie banner, Privacy Policy and Health Data Privacy Policy to disclose the Meta Pixel.
   window.EMBER_META_PIXEL_ID = '';
   // The quiz sets this one-time marker in sessionStorage right before it sends the applicant to
   // /thank-you/. It holds only a timestamp, never an answer. Visiting /thank-you/ directly or
@@ -1191,7 +1193,7 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
 </footer>
 
 <div class="cookie-banner" id="cookieBanner" role="region" aria-label="Cookie preferences" hidden>
-  <p>May we use analytics and advertising cookies<span class="cookie-more"> to improve our site and ads</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
+  <p>May we use analytics cookies<span class="cookie-more"> to improve our site</span>?<span class="cookie-more"> They never run on our quiz or health data pages.</span> <a href="/privacy-policy/#cookies" data-route>Learn more</a></p>
   <div class="cookie-actions">
     <button type="button" class="cookie-btn" data-consent="decline">Decline</button>
     <button type="button" class="cookie-btn" data-consent="accept">Accept</button>
