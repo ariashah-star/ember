@@ -47,6 +47,14 @@ Nothing from Google or any other third party loads until the visitor clicks **Ac
 
 Any new tracker (Meta Pixel, ad tags, chat widgets) must load only from `emberLoadAnalytics` in `_src/index.html`, never with a plain `<script src>` tag.
 
+### Meta Pixel (Facebook and Instagram ads)
+The Meta Pixel runs on one page only: `/thank-you/`, where the surrogate quiz sends applicants after their application is saved. It loads only after the visitor clicks **Accept** (never with Global Privacy Control), and sends a single standard **Lead** event with no custom parameters and no advanced matching (no email, phone or name). Automatic events (`autoConfig`) and page-view tracking on URL changes are off. It never loads on the quiz, the health data page or any other page.
+
+- Turn it on by pasting the Pixel ID from Meta Events Manager into `EMBER_META_PIXEL_ID` in `_src/index.html`, then run the build. While it is empty, nothing loads.
+- `/thank-you/` has no query string or answers in its URL (any are stripped), is the same for every applicant, is reached with no Referer header (so it can't see the quiz URL), and is `noindex` and left out of the sitemap.
+- The Lead fires once per application: the quiz leaves a one-time marker in sessionStorage, so a direct visit or a reload sends nothing. If the visitor accepts cookies on the thank-you page itself, the Lead is sent then.
+- For ad attribution, the saved `fbclid` from the ad click is written to Meta's `_fbc` cookie just before the Pixel loads. Declining cookies later revokes Meta consent and deletes `_fbc` and `_fbp`.
+
 The one exception is Cloudflare Turnstile, the spam check on the two forms. It is a strictly necessary security tool, not a tracker, so it loads without consent, and only once a visitor starts a form. It is off while `TURNSTILE_SITE_KEY` in `_src/index.html` is empty. When turning it on, also add a sentence to the Privacy Policy's Cookies section saying the forms use Cloudflare Turnstile to block spam and that it does not receive form answers.
 
 Fonts are self-hosted in `fonts/` (SIL Open Font License), so pages make no requests to Google Fonts.
