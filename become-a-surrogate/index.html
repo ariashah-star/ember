@@ -848,6 +848,8 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
   .apply-grid .form-card{padding-top:1.2rem}
   .apply-grid .quiz-count{margin-bottom:.9rem}
   .apply-grid .quiz-q{font-size:1.3rem;margin-bottom:1.1rem}
+  .apply-grid .quiz-options{gap:.55rem}
+  .apply-grid .quiz-option{padding:.8rem 1.1rem}
 }
 .quiz-progress{height:5px;border-radius:999px;background:rgba(59,38,32,.12);overflow:hidden;margin-bottom:.7rem}
 .quiz-progress span{display:block;height:100%;width:0;background:var(--ember);border-radius:999px;transition:width .3s ease}
@@ -2137,6 +2139,8 @@ window.emberFieldError = function(errEl, field, msg){
   const hasIud = a => a.iud === 'Yes';
   // A step with `when` is skipped unless when(answers) is true.
   const steps = [
+    // A friendly first tap. Every answer goes on to the quiz; it tells the team who to call first.
+    {tag:'Welcome', q:'Where are you in your surrogacy journey?', key:'readiness', options:['I\u2019m ready to start my journey \uD83D\uDC9B','I\u2019m curious if I\u2019d qualify','Just exploring for now']},
     {tag:'Pregnancy history', q:'Have you given birth to at least one child of your own?', key:'given_birth', options:['Yes','No']},
     {tag:'Pregnancy history', q:'How many times have you given birth?', key:'births', options:['1','2','3','4','5','6 or more'], when:hadBirth},
     {tag:'Pregnancy history', q:'How many of those births were C-sections?', key:'c_sections', options:['None','1','2','3 or more'], when:hadBirth},
@@ -2401,7 +2405,7 @@ window.emberFieldError = function(errEl, field, msg){
     }
   }
   function renderReview(){
-    const labels = {dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
+    const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
     let rows = '';
     steps.forEach((s, i) => { const v = state.answers[s.key]; if(v && shown(i)) { rows += '<li><span class="rq">'+esc(labels[s.key])+'</span><span class="ra">'+esc(s.key==='dob' ? fmtDob(v) : v)+'</span></li>'; const n = s.note && state.answers[s.note.key]; if(n) rows += '<li><span class="rq">'+esc(labels[s.note.key])+'</span><span class="ra">'+esc(n)+'</span></li>'; } });
     let html = '<span class="quiz-tag">Review</span><h2 class="quiz-q" id="quizQ" tabindex="-1">Ready to send your application?</h2>';
@@ -2437,6 +2441,7 @@ window.emberFieldError = function(errEl, field, msg){
         last_name: a.last_name || '',
         email: a.email || '',
         phone: a.phone || '',
+        readiness: (a.readiness || '').replace(/\s*\uD83D\uDC9B$/, ''),
         date_of_birth: a.dob || '',
         age: parseDob(a.dob) ? String(ageFrom(parseDob(a.dob))) : '',
         state: a.state || '',
