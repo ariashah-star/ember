@@ -1805,7 +1805,7 @@ window.emberFieldError = function(errEl, field, msg){
   const hasIud = a => a.iud === 'Yes';
   // A step with `when` is skipped unless when(answers) is true.
   const steps = [
-    {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'', auto:'bday'},
+    {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
     {tag:'About you', q:'Which state do you live in?', key:'state', input:'select', placeholder:'Select your state', choices:STATES},
     {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', key:'citizen', options:['Yes','No']},
     {tag:'Pregnancy history', q:'Have you given birth to at least one child of your own?', key:'given_birth', options:['Yes','No']},
@@ -1853,6 +1853,17 @@ window.emberFieldError = function(errEl, field, msg){
   const phoneDigits = v => String(v).replace(/\D/g, '').replace(/^1/, '').slice(0, 10);
   const fmtPhone = v => { const d = phoneDigits(v); if(d.length < 4) return d.length ? '(' + d : ''; if(d.length < 7) return '(' + d.slice(0,3) + ') ' + d.slice(3); return '(' + d.slice(0,3) + ') ' + d.slice(3,6) + '-' + d.slice(6); };
   const bmiOf = a => { const h = (+a.height_ft)*12 + (+a.height_in); return h && +a.weight ? (703 * +a.weight / (h*h)).toFixed(1) : ''; };
+  // Typed MM/DD/YYYY (or M/D/YYYY) <-> stored YYYY-MM-DD. Returns '' for impossible dates like 02/30.
+  const mdyToDob = v => {
+    v = String(v||'').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const m = /^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/.exec(v) || /^(\d{2})(\d{2})(\d{4})$/.exec(v);
+    if(!m) return '';
+    const mo = +m[1], da = +m[2], yr = +m[3], d = new Date(yr, mo-1, da);
+    if(d.getFullYear()!==yr || d.getMonth()!==mo-1 || d.getDate()!==da) return '';
+    return yr+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0');
+  };
+  const dobToMdy = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); return m ? m[2]+'/'+m[3]+'/'+m[1] : (v||''); };
   const fmtDob = v => { const d = parseDob(v); return d ? d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : v; };
 
   function navHtml(){
@@ -1911,9 +1922,13 @@ window.emberFieldError = function(errEl, field, msg){
       html += '<p id="quizFieldErr" class="quiz-err" aria-live="polite"></p>';
       html += '<button type="button" class="btn btn-ember" id="quizContinue" style="width:100%">Continue</button>';
     } else {
-      const val = state.answers[s.key] ? ' value="'+esc(state.answers[s.key])+'"' : '';
-      const extra = s.input==='tel' ? ' inputmode="tel"' : s.input==='email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : '';
-      html += '<div class="field"><input id="quizInput" type="'+s.input+'" autocomplete="'+s.auto+'" aria-labelledby="quizQ" aria-describedby="'+described+'" placeholder="'+esc(s.placeholder)+'"'+val+extra+'>';
+      const isDate = s.input==='date';
+      const cur = isDate ? dobToMdy(state.answers[s.key]) : state.answers[s.key];
+      const val = cur ? ' value="'+esc(cur)+'"' : '';
+      // Date of birth is a plain typed field (MM/DD/YYYY on the number keypad), not the
+      // phone's date wheel, which starts at today and makes people scroll back decades.
+      const extra = s.input==='tel' ? ' inputmode="tel"' : s.input==='email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : isDate ? ' inputmode="numeric" maxlength="10"' : '';
+      html += '<div class="field"><input id="quizInput" type="'+(isDate ? 'text' : s.input)+'" autocomplete="'+s.auto+'" aria-labelledby="quizQ" aria-describedby="'+described+'" placeholder="'+esc(s.placeholder)+'"'+val+extra+'>';
       html += '<p id="quizFieldErr" aria-live="polite" style="margin-top:.5rem;color:var(--ember);font-size:.85rem"></p></div>';
       html += '<button type="button" class="btn btn-ember" id="quizContinue" style="width:100%">Continue</button>';
     }
@@ -1994,6 +2009,20 @@ window.emberFieldError = function(errEl, field, msg){
         input.addEventListener('input', fmt);
         fmt();
       }
+      // Date of birth: add the slashes while typing, so 05141994 becomes 05/14/1994.
+      if(s.input==='date'){
+        input.addEventListener('input', e => {
+          if(e.inputType && e.inputType.startsWith('delete')) return;
+          if(/^\d{4}-\d{2}-\d{2}$/.test(input.value)){ input.value = dobToMdy(input.value); return; } // browser autofill
+          // Month and day take 2 digits; typing a slash (or space) after 1 digit pads it, so 5/4/1994 works too.
+          const g = ['', '', ''], size = [2, 2, 4]; let i = 0, trailing = false;
+          for(const c of input.value){
+            if(/\d/.test(c)){ if(g[i].length === size[i]){ if(i === 2) break; i++; } g[i] += c; trailing = false; }
+            else if(i < 2 && g[i]){ g[i] = g[i].padStart(2, '0'); i++; trailing = true; }
+          }
+          input.value = g.filter(Boolean).join('/') + (trailing && !g[i] ? '/' : '');
+        });
+      }
       const go = () => {
         let v = input.value.trim();
         if(!v){ if(errEl) fail(s.input==='select' ? 'Please choose your state.' : 'Please answer this question to continue.'); else input.focus(); return; }
@@ -2004,7 +2033,7 @@ window.emberFieldError = function(errEl, field, msg){
           if(fakeUsPhone(d)){ fail('That number doesn\u2019t look right. Please enter your real cell number.'); return; }
           v = fmtPhone(d);
         }
-        if(s.input==='date'){ const d = parseDob(v); const age = d && ageFrom(d); if(!d || age < 18 || age > 100){ fail(!d ? 'Please enter your full date of birth.' : age < 18 ? 'You need to be at least 18 to apply.' : 'Please check the year of your date of birth.'); return; } }
+        if(s.input==='date'){ v = mdyToDob(v); const d = parseDob(v); const age = d && ageFrom(d); if(!d || age < 18 || age > 100){ fail(!d ? 'Please enter your date of birth as MM/DD/YYYY, like 05/14/1994.' : age < 18 ? 'You need to be at least 18 to apply.' : 'Please check the year of your date of birth.'); return; } }
         if(s.input==='text' && !/\p{L}.*\p{L}/u.test(v)){ fail('Please enter your name.'); return; }
         state.answers[s.key] = v; next();
       };
