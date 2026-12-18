@@ -62,6 +62,12 @@
       "path": "/accessibility/",
       "title": "Accessibility Statement | Ember Surrogacy",
       "description": "Ember Surrogacy's commitment to an accessible website, the standard we aim for (WCAG 2.2 AA), and how to get help or report a barrier."
+    },
+    "thank-you": {
+      "path": "/thank-you/",
+      "title": "Thank You | Ember Surrogacy",
+      "description": "Thank you for applying to Ember Surrogacy. A member of our team will be in touch soon.",
+      "noindex": true
     }
   }
 }
