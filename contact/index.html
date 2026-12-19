@@ -1885,12 +1885,20 @@ window.emberFieldError = function(errEl, field, msg){
   const bar = document.getElementById('quizBar');
   const count = document.getElementById('quizCount');
   const card = document.getElementById('quizCard');
-  const state = {i:0, answers:{}, started:0};
+  const state = {i:0, answers:{}, started:0, pre:{}};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // Date of birth arrives as YYYY-MM-DD; parse as a local date so it never shifts a day.
   const parseDob = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
   const ageFrom = d => { const n = new Date(); let y = n.getFullYear()-d.getFullYear(); if(n.getMonth()<d.getMonth() || (n.getMonth()===d.getMonth() && n.getDate()<d.getDate())) y--; return y; };
-  const shown = i => !steps[i].when || steps[i].when(state.answers);
+  // Answers someone already gave on our Meta instant form arrive in the link (?gb=yes&us=yes),
+  // so the quiz skips those questions and still sends the answers with the application.
+  const PREFILL = {gb:'given_birth', us:'citizen'};
+  const prefilled = () => {
+    const q = new URLSearchParams(location.search), out = {};
+    Object.keys(PREFILL).forEach(k => { const v = (q.get(k)||'').toLowerCase(); if(v === 'yes' || v === 'no') out[PREFILL[k]] = v === 'yes' ? 'Yes' : 'No'; });
+    return out;
+  };
+  const shown = i => !(steps[i].key in state.pre) && (!steps[i].when || steps[i].when(state.answers));
 
   // ---- Anonymous drop-off count ----
   // When the visitor hides or leaves the page, tell Ember's lead script which question was the
@@ -2116,7 +2124,7 @@ window.emberFieldError = function(errEl, field, msg){
   function renderReview(){
     const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
     let rows = '';
-    steps.forEach((s, i) => { const v = state.answers[s.key]; if(v && shown(i)) { rows += '<li><span class="rq">'+esc(labels[s.key])+'</span><span class="ra">'+esc(s.key==='dob' ? fmtDob(v) : v)+'</span></li>'; const n = s.note && state.answers[s.note.key]; if(n) rows += '<li><span class="rq">'+esc(labels[s.note.key])+'</span><span class="ra">'+esc(n)+'</span></li>'; } });
+    steps.forEach((s, i) => { const v = state.answers[s.key]; if(v && (shown(i) || s.key in state.pre)) { rows += '<li><span class="rq">'+esc(labels[s.key])+'</span><span class="ra">'+esc(s.key==='dob' ? fmtDob(v) : v)+'</span></li>'; const n = s.note && state.answers[s.note.key]; if(n) rows += '<li><span class="rq">'+esc(labels[s.note.key])+'</span><span class="ra">'+esc(n)+'</span></li>'; } });
     let html = '<span class="quiz-tag">Review</span><h2 class="quiz-q" id="quizQ" tabindex="-1">Ready to send your application?</h2>';
     html += '<ul class="quiz-review-list">'+rows+'</ul>';
     html += '<div class="quiz-consent"><input type="checkbox" id="quizConsent"><label for="quizConsent">I consent to Ember collecting and using the information I\u2019ve provided to evaluate my eligibility for the surrogacy program and to contact me, as described in the <a href="/privacy-policy/" data-route>Privacy Policy</a>. I understand this quiz is not medical or legal advice.</label></div>';
@@ -2219,10 +2227,13 @@ window.emberFieldError = function(errEl, field, msg){
     };
   }
   window.resetQuiz = function(){
-    state.i = 0; state.answers = {}; state.started = 0; state.moved = false;
+    state.pre = prefilled(); state.answers = Object.assign({}, state.pre);
+    state.i = 0; state.started = 0; state.moved = false;
+    while(state.i < steps.length - 1 && !shown(state.i)) state.i++;
     card.style.display = '';
     render();
   };
+  state.pre = prefilled(); Object.assign(state.answers, state.pre);
   render();
 })();
 
