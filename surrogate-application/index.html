@@ -1851,12 +1851,17 @@ window.emberFieldError = function(errEl, field, msg){
   // Date of birth arrives as YYYY-MM-DD; parse as a local date so it never shifts a day.
   const parseDob = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
   const ageFrom = d => { const n = new Date(); let y = n.getFullYear()-d.getFullYear(); if(n.getMonth()<d.getMonth() || (n.getMonth()===d.getMonth() && n.getDate()<d.getDate())) y--; return y; };
-  // Answers someone already gave on our Meta instant form arrive in the link (?gb=yes&us=yes),
-  // so the quiz skips those questions and still sends the answers with the application.
-  const PREFILL = {gb:'given_birth', us:'citizen'};
+  // Answers someone already gave on our Meta instant form arrive in the link, so the quiz skips
+  // those questions and still sends the answers with the application:
+  //   gb=yes   given birth to a child of her own
+  //   kid=yes  given birth to AND raising a child of her own (one combined form question)
+  //   us=yes   U.S. citizen or permanent resident
+  // Date of birth is always asked: the form only has an age range, and the lead sheet needs the
+  // exact date for its age checks.
+  const PREFILL = {gb:['given_birth'], kid:['given_birth','raising_child'], us:['citizen']};
   const prefilled = () => {
     const q = new URLSearchParams(location.search), out = {};
-    Object.keys(PREFILL).forEach(k => { const v = (q.get(k)||'').toLowerCase(); if(v === 'yes' || v === 'no') out[PREFILL[k]] = v === 'yes' ? 'Yes' : 'No'; });
+    Object.keys(PREFILL).forEach(k => { const v = (q.get(k)||'').toLowerCase(); if(v === 'yes' || v === 'no') PREFILL[k].forEach(key => { out[key] = v === 'yes' ? 'Yes' : 'No'; }); });
     return out;
   };
   const shown = i => !(steps[i].key in state.pre) && (!steps[i].when || steps[i].when(state.answers));
