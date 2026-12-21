@@ -1804,6 +1804,7 @@ window.emberFieldError = function(errEl, field, msg){
   // Receiving assistance never rules anyone out. These follow-ups help the team see the whole picture.
   const onAssist = a => a.gov_assistance === 'Yes';
   const hasIud = a => a.iud === 'Yes';
+  const hasHealthHistory = a => a.health_history === 'Yes';
   // A step with `when` is skipped unless when(answers) is true.
   const steps = [
     // A friendly first tap. Every answer goes on to the quiz; it tells the team who to call first.
@@ -1818,6 +1819,7 @@ window.emberFieldError = function(errEl, field, msg){
     {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
     {tag:'Health', q:'What are your height and weight?', key:'body', input:'body'},
     {tag:'Health', q:'Have you ever had weight-loss surgery, an eating disorder in the last 5 years, or a history of serious mental illness or suicidal thoughts?', hint:'Mild anxiety, depression, or postpartum depression doesn’t count here.', key:'health_history', options:['No','Yes']},
+    {tag:'Health', q:'Which of these applies to you?', hint:'Pick all that apply. This stays private and just tells us what to ask about on your call.', key:'health_history_details', input:'checks', choices:['Weight-loss surgery, like a gastric sleeve or bypass','An eating disorder in the last 5 years','A serious mental illness, like bipolar disorder or schizophrenia','Suicidal thoughts or a suicide attempt','Only anxiety, depression, or postpartum depression'], other:'Something else', when:hasHealthHistory, extra:true},
     {tag:'Health', q:'Do you currently have an IUD?', hint:'This includes hormonal IUDs like Mirena, Kyleena, Liletta, or Skyla, and copper IUDs like Paragard. Saying yes won\u2019t rule you out.', key:'iud', options:['No','Yes']},
     {tag:'Health', q:'Would you be comfortable removing it when screening starts?', hint:'Doctors will require it, and removing it early helps the pregnancy succeed.', key:'iud_remove', options:['Yes','No','Not sure'], when:hasIud, extra:true},
     {tag:'Lifestyle', q:'Do you avoid smoking, vaping, and illegal drugs, and live in a smoke-free home?', key:'nonsmoker', options:['Yes','No']},
@@ -2085,7 +2087,7 @@ window.emberFieldError = function(errEl, field, msg){
     }
   }
   function renderReview(){
-    const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
+    const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', health_history_details:'Which one', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
     let rows = '';
     steps.forEach((s, i) => { const v = state.answers[s.key]; if(v && (shown(i) || s.key in state.pre)) { rows += '<li><span class="rq">'+esc(labels[s.key])+'</span><span class="ra">'+esc(s.key==='dob' ? fmtDob(v) : v)+'</span></li>'; const n = s.note && state.answers[s.note.key]; if(n) rows += '<li><span class="rq">'+esc(labels[s.note.key])+'</span><span class="ra">'+esc(n)+'</span></li>'; } });
     let html = '<span class="quiz-tag">Review</span><h2 class="quiz-q" id="quizQ" tabindex="-1">Ready to send your application?</h2>';
@@ -2135,6 +2137,7 @@ window.emberFieldError = function(errEl, field, msg){
         weight_lbs: a.weight || '',
         bmi: bmiOf(a),
         weight_loss_surgery_eating_disorder_or_mental_illness: a.health_history || '',
+        health_history_details: hasHealthHistory(a) ? (a.health_history_details || '') : '',
         current_iud: a.iud || '',
         willing_to_remove_iud: hasIud(a) ? (a.iud_remove || '') : '',
         no_smoking_vaping_or_drugs: a.nonsmoker || '',
