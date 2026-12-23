@@ -284,6 +284,25 @@ footer .logo-mark path{stroke:var(--alabaster)}
 .nav-links a.current{color:var(--ember);border-bottom-color:var(--cashmere)}
 .nav .btn{padding:.72rem 1.6rem;border-bottom:1px solid var(--espresso)}
 .nav .btn.current{border-bottom:1px solid var(--ember);color:var(--alabaster)}
+/* Start Your Journey dropdown */
+.nav-dd{position:relative}
+.nav-dd-toggle{display:inline-flex;align-items:center;gap:.55rem;font-size:.72rem;letter-spacing:.16em}
+.nav-dd-caret{width:9px;height:6px;flex-shrink:0;transition:transform .2s}
+.nav-dd-caret path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav-dd.open .nav-dd-caret{transform:rotate(180deg)}
+.nav-dd-menu{list-style:none;position:absolute;right:0;top:100%;min-width:100%;padding-top:.6rem;
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .2s,transform .2s,visibility .2s}
+.nav-dd-menu::before{content:"";position:absolute;inset:.6rem 0 0 0;background:var(--white);border:1px solid rgba(188,143,99,.35);border-radius:14px;box-shadow:0 14px 34px rgba(59,38,32,.14);z-index:-1}
+.nav-dd-menu li{position:relative}
+.nav-dd-menu li:first-child{padding-top:.45rem}
+.nav-dd-menu li:last-child{padding-bottom:.45rem}
+.nav-links .nav-dd-menu a{display:block;padding:.7rem 1.4rem;white-space:nowrap;border-bottom:0}
+.nav-links .nav-dd-menu a:hover{color:var(--ember);background:var(--greige)}
+.nav-dd.open .nav-dd-menu{opacity:1;visibility:visible;transform:none}
+@media (hover:hover) and (min-width:961px){
+  .nav-dd:hover .nav-dd-menu{opacity:1;visibility:visible;transform:none}
+  .nav-dd:hover .nav-dd-caret{transform:rotate(180deg)}
+}
 .menu-toggle{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:6px}
 .menu-toggle span{width:24px;height:1.5px;background:var(--espresso);transition:.3s}
 
@@ -768,6 +787,12 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
     transform:translateY(calc(-100% - var(--hdr,82px) - 20px));transition:transform .35s ease;
   }
   .nav-links.open{transform:none}
+  .nav-dd-menu{position:static;min-width:0;padding-top:.4rem;display:none;opacity:1;visibility:visible;transform:none;transition:none}
+  .nav-dd-menu::before{display:none}
+  .nav-dd.open .nav-dd-menu{display:block}
+  .nav-dd-menu li:first-child,.nav-dd-menu li:last-child{padding:0}
+  .nav-links .nav-dd-menu a{padding:.75rem 0 .75rem 1.1rem;border-left:1px solid var(--cashmere)}
+  .nav-links .nav-dd-menu a:hover{background:none}
   .menu-toggle{display:flex}
 }
 /* Stack text + image only when two columns no longer fit (phones / very narrow) */
@@ -979,7 +1004,13 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
     <ul class="nav-links" id="navLinks">
       <li><a href="/about/" data-route data-nav="about">About</a></li>
       <li><a href="/contact/" data-route data-nav="contact">Contact</a></li>
-      <li><a href="/" data-route class="btn btn-solid">Start Your Journey</a></li>
+      <li class="nav-dd" id="journeyMenu">
+        <button type="button" class="btn btn-solid nav-dd-toggle" id="journeyToggle" aria-expanded="false" aria-controls="journeyList">Start Your Journey<svg class="nav-dd-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+        <ul class="nav-dd-menu" id="journeyList">
+          <li><a href="/surrogate-application/" data-route>Become a Surrogate</a></li>
+          <li><a href="/contact/?i=parent" data-route>Become a Parent</a></li>
+        </ul>
+      </li>
     </ul>
     <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -1279,6 +1310,7 @@ function route(){
   links.classList.remove('open');
   toggle.setAttribute('aria-expanded','false');
   toggle.setAttribute('aria-label','Open menu');
+  if(window.emberCloseJourneyMenu) window.emberCloseJourneyMenu();
   // Contact form: reset to a fresh state and pre-select interest from ?i=
   if(target === 'contact'){
     const sel = document.getElementById('f-interest');
@@ -1340,6 +1372,25 @@ document.addEventListener('keydown', e => {
     toggle.focus();
   }
 });
+
+/* ---------- Start Your Journey dropdown ---------- */
+(function(){
+  const dd = document.getElementById('journeyMenu');
+  const btn = document.getElementById('journeyToggle');
+  if(!dd || !btn) return;
+  function setOpen(open){
+    dd.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  window.emberCloseJourneyMenu = () => setOpen(false);
+  btn.addEventListener('click', () => setOpen(!dd.classList.contains('open')));
+  document.addEventListener('click', e => { if(!dd.contains(e.target)) setOpen(false); });
+  dd.addEventListener('focusout', e => { if(e.relatedTarget && !dd.contains(e.relatedTarget)) setOpen(false); });
+  dd.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && dd.classList.contains('open')){ e.stopPropagation(); setOpen(false); btn.focus(); }
+    if(e.key === 'ArrowDown' && e.target === btn){ e.preventDefault(); setOpen(true); dd.querySelector('.nav-dd-menu a').focus(); }
+  });
+})();
 
 /* ---------- Debug helper for form submissions ---------- */
 (function(){
