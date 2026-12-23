@@ -303,10 +303,12 @@ footer .logo-mark path{stroke:var(--alabaster)}
 .nav-dd-icon svg{width:1.05rem;height:1.05rem}
 .nav-dd-icon path{fill:none;stroke:var(--ember);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav-dd-icon svg[viewBox="0 0 100 120"] path{stroke-width:7}
+.nav-dd-arrow svg{width:13px;height:10px}
+.nav-dd-arrow path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .nav-dd-text{display:flex;flex-direction:column;gap:.18rem;flex:1;min-width:0}
-.nav-dd-title{font-family:'Marcellus',serif;font-size:1.05rem;letter-spacing:.015em;color:var(--espresso)}
-.nav-dd-sub{font-size:.78rem;color:var(--espresso-soft);line-height:1.35}
-.nav-dd-arrow{color:var(--ember);opacity:0;transform:translateX(-4px);transition:opacity .2s ease,transform .2s ease}
+.nav-dd-title{font-size:.72rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--espresso);line-height:1.5}
+.nav-dd-sub{font-size:.82rem;font-weight:300;letter-spacing:0;color:var(--espresso-soft);line-height:1.45}
+.nav-dd-arrow{display:flex;color:var(--ember);opacity:0;transform:translateX(-4px);transition:opacity .2s ease,transform .2s ease}
 .nav-links .nav-dd-menu a:hover,.nav-links .nav-dd-menu a:focus-visible{background:var(--alabaster)}
 .nav-dd-menu a:hover .nav-dd-icon,.nav-dd-menu a:focus-visible .nav-dd-icon{background:var(--sandstone);transform:rotate(-8deg) scale(1.06)}
 .nav-dd-menu a:hover .nav-dd-arrow,.nav-dd-menu a:focus-visible .nav-dd-arrow{opacity:1;transform:none}
@@ -316,7 +318,10 @@ footer .logo-mark path{stroke:var(--alabaster)}
   .nav-dd:hover .nav-dd-caret{transform:rotate(180deg)}
 }
 .menu-toggle{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:6px}
-.menu-toggle span{width:24px;height:1.5px;background:var(--espresso);transition:.3s}
+.menu-toggle span{width:24px;height:2px;border-radius:2px;background:var(--espresso);transition:transform .3s ease,opacity .2s ease}
+.menu-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 
 /* ---------- Page routing ---------- */
 .page{display:none}
@@ -810,7 +815,7 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
   .nav-dd-menu{max-width:none}
   .nav-links .nav-dd-menu a{gap:.7rem;padding:.7rem .6rem}
   .nav-dd-icon{width:2.1rem;height:2.1rem}
-  .nav-dd-title{font-size:.98rem}
+  .nav-dd-title{letter-spacing:.12em}
 }
 /* Stack text + image only when two columns no longer fit (phones / very narrow) */
 @media (max-width:700px){
@@ -1028,12 +1033,12 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
           <li><a href="/surrogate-application/" data-route>
             <span class="nav-dd-icon" aria-hidden="true"><svg viewBox="0 0 100 120"><path d="M50,22 C40,5 15,5 8,30 C2,55 20,85 50,112 C80,85 98,55 92,30 C85,5 60,5 50,22 Z"/><path d="M50,22 C48,55 50,85 50,112"/></svg></span>
             <span class="nav-dd-text"><span class="nav-dd-title">Become a Surrogate</span><span class="nav-dd-sub">Take the 2-minute eligibility quiz</span></span>
-            <span class="nav-dd-arrow" aria-hidden="true">&rarr;</span>
+            <span class="nav-dd-arrow" aria-hidden="true"><svg viewBox="0 0 14 10"><path d="M1 5h12M9 1l4 4-4 4"/></svg></span>
           </a></li>
           <li><a href="/contact/?i=parent" data-route>
             <span class="nav-dd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></svg></span>
             <span class="nav-dd-text"><span class="nav-dd-title">Become a Parent</span><span class="nav-dd-sub">Book a private consultation</span></span>
-            <span class="nav-dd-arrow" aria-hidden="true">&rarr;</span>
+            <span class="nav-dd-arrow" aria-hidden="true"><svg viewBox="0 0 14 10"><path d="M1 5h12M9 1l4 4-4 4"/></svg></span>
           </a></li>
         </ul>
       </li>
