@@ -1846,6 +1846,7 @@ window.emberFieldError = function(errEl, field, msg){
   // Receiving assistance never rules anyone out. These follow-ups help the team see the whole picture.
   const onAssist = a => a.gov_assistance === 'Yes';
   const hasIud = a => a.iud === 'Yes';
+  const notCitizen = a => a.citizen === 'No';
   const hasHealthHistory = a => a.health_history === 'Yes';
   // A step with `when` is skipped unless when(answers) is true.
   const steps = [
@@ -1858,6 +1859,7 @@ window.emberFieldError = function(errEl, field, msg){
     {tag:'Pregnancy history', q:'Are you currently raising a child of your own?', key:'raising_child', options:['Yes','No']},
     {tag:'About you', q:'Which state do you live in?', key:'state', input:'select', placeholder:'Select your state', choices:STATES},
     {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', key:'citizen', options:['Yes','No']},
+    {tag:'About you', q:'Do you have a valid U.S. work permit?', hint:'An Employment Authorization Document (EAD). Saying no is okay.', key:'work_permit', options:['Yes','No'], when:notCitizen, extra:true},
     {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
     {tag:'Health', q:'What are your height and weight?', key:'body', input:'body'},
     {tag:'Health', q:'Have you ever had weight-loss surgery, an eating disorder in the last 5 years, or a history of serious mental illness or suicidal thoughts?', hint:'Mild anxiety, depression, or postpartum depression doesn’t count here.', key:'health_history', options:['No','Yes']},
@@ -2129,7 +2131,7 @@ window.emberFieldError = function(errEl, field, msg){
     }
   }
   function renderReview(){
-    const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', health_history_details:'Which one', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
+    const labels = {readiness:'Where you are in your journey', dob:'Date of birth', state:'State', citizen:'U.S. citizen or permanent resident', work_permit:'Valid U.S. work permit', given_birth:'Given birth to a child', births:'Number of births', c_sections:'C-sections', healthy_preg:'Healthy, full-term pregnancies', raising_child:'Currently raising a child', body:'Height and weight', health_history:'Weight-loss surgery, eating disorder, or serious mental illness', health_history_details:'Which one', iud:'Current IUD', iud_remove:'Willing to remove IUD at screening', nonsmoker:'No smoking, vaping, or drugs', tattoo:'Tattoo, piercing, or permanent makeup in the last 12 months', gov_assistance:'Government financial assistance', gov_programs:'Programs', household_income:'Helps pay the bills', work_school:'Working or in school', household_note:'Anything else', felony:'Felony in household', transport:'Car, license, and childcare', support:'Reliable support system', first_name:'First name', last_name:'Last name', email:'Email', phone:'Phone'};
     let rows = '';
     steps.forEach((s, i) => { const v = state.answers[s.key]; if(v && (shown(i) || s.key in state.pre)) { rows += '<li><span class="rq">'+esc(labels[s.key])+'</span><span class="ra">'+esc(s.key==='dob' ? fmtDob(v) : v)+'</span></li>'; const n = s.note && state.answers[s.note.key]; if(n) rows += '<li><span class="rq">'+esc(labels[s.note.key])+'</span><span class="ra">'+esc(n)+'</span></li>'; } });
     let html = '<span class="quiz-tag">Review</span><h2 class="quiz-q" id="quizQ" tabindex="-1">Ready to send your application?</h2>';
@@ -2170,6 +2172,7 @@ window.emberFieldError = function(errEl, field, msg){
         age: parseDob(a.dob) ? String(ageFrom(parseDob(a.dob))) : '',
         state: a.state || '',
         us_citizen_or_resident: a.citizen || '',
+        us_work_permit: notCitizen(a) ? (a.work_permit || '') : '',
         given_birth: a.given_birth || '',
         births: hadBirth(a) ? (a.births || '') : '0',
         c_sections: hadBirth(a) ? (a.c_sections || '') : '',
