@@ -284,6 +284,37 @@ footer .logo-mark path{stroke:var(--alabaster)}
 .nav-links a.current{color:var(--ember);border-bottom-color:var(--cashmere)}
 .nav .btn{padding:.72rem 1.6rem;border-bottom:1px solid var(--espresso)}
 .nav .btn.current{border-bottom:1px solid var(--ember);color:var(--alabaster)}
+/* Start Your Journey dropdown */
+.nav-dd{position:relative}
+.nav-dd-toggle{display:inline-flex;align-items:center;gap:.55rem;font-size:.72rem;letter-spacing:.16em}
+.nav-dd-caret{width:9px;height:6px;flex-shrink:0;transition:transform .25s ease}
+.nav-dd-caret path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav-dd.open .nav-dd-caret{transform:rotate(180deg)}
+.nav-dd-menu{list-style:none;position:absolute;right:0;top:100%;width:20.5rem;margin-top:.75rem;padding:.9rem .6rem .6rem;
+  background:var(--white);border:1px solid rgba(188,143,99,.35);border-radius:22px;box-shadow:0 18px 40px rgba(59,38,32,.14);
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .22s ease,transform .22s ease,visibility .22s}
+.nav-dd-menu::before{content:"";position:absolute;left:0;right:0;top:-.8rem;height:.8rem}
+.nav-dd-menu::after{content:"";position:absolute;top:-6px;right:2.2rem;width:11px;height:11px;background:var(--white);
+  border-left:1px solid rgba(188,143,99,.35);border-top:1px solid rgba(188,143,99,.35);transform:rotate(45deg)}
+.nav-dd-kicker{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ember);font-weight:700;padding:0 .9rem .6rem}
+.nav-links .nav-dd-menu a{display:flex;align-items:center;gap:.9rem;padding:.75rem .9rem;border-radius:16px;border-bottom:0;
+  text-transform:none;letter-spacing:0;font-size:inherit;transition:background .2s ease}
+.nav-dd-icon{flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--greige);display:grid;place-items:center;transition:background .2s ease,transform .25s ease}
+.nav-dd-icon svg{width:1.05rem;height:1.05rem}
+.nav-dd-icon path{fill:none;stroke:var(--ember);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-dd-icon svg[viewBox="0 0 100 120"] path{stroke-width:7}
+.nav-dd-text{display:flex;flex-direction:column;gap:.18rem;flex:1;min-width:0}
+.nav-dd-title{font-family:'Marcellus',serif;font-size:1.05rem;letter-spacing:.015em;color:var(--espresso)}
+.nav-dd-sub{font-size:.78rem;color:var(--espresso-soft);line-height:1.35}
+.nav-dd-arrow{color:var(--ember);opacity:0;transform:translateX(-4px);transition:opacity .2s ease,transform .2s ease}
+.nav-links .nav-dd-menu a:hover,.nav-links .nav-dd-menu a:focus-visible{background:var(--alabaster)}
+.nav-dd-menu a:hover .nav-dd-icon,.nav-dd-menu a:focus-visible .nav-dd-icon{background:var(--sandstone);transform:rotate(-8deg) scale(1.06)}
+.nav-dd-menu a:hover .nav-dd-arrow,.nav-dd-menu a:focus-visible .nav-dd-arrow{opacity:1;transform:none}
+.nav-dd.open .nav-dd-menu{opacity:1;visibility:visible;transform:none}
+@media (hover:hover) and (min-width:961px){
+  .nav-dd:hover .nav-dd-menu{opacity:1;visibility:visible;transform:none}
+  .nav-dd:hover .nav-dd-caret{transform:rotate(180deg)}
+}
 .menu-toggle{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:6px}
 .menu-toggle span{width:24px;height:1.5px;background:var(--espresso);transition:.3s}
 
@@ -768,7 +799,18 @@ footer{background:#2A1B15;color:rgba(250,243,234,.72);padding:5rem 0 2.5rem;font
     transform:translateY(calc(-100% - var(--hdr,82px) - 20px));transition:transform .35s ease;
   }
   .nav-links.open{transform:none}
+  .nav-dd-menu{position:static;width:auto;max-width:22rem;margin-top:.9rem;padding:.4rem;display:none;opacity:1;visibility:visible;transform:none;transition:none;box-shadow:none;border-radius:20px}
+  .nav-dd-menu::before,.nav-dd-menu::after{display:none}
+  .nav-dd-kicker{padding:.6rem .9rem .3rem}
+  .nav-dd.open .nav-dd-menu{display:block}
+  .nav-dd-arrow{opacity:1;transform:none}
   .menu-toggle{display:flex}
+}
+@media (max-width:380px){
+  .nav-dd-menu{max-width:none}
+  .nav-links .nav-dd-menu a{gap:.7rem;padding:.7rem .6rem}
+  .nav-dd-icon{width:2.1rem;height:2.1rem}
+  .nav-dd-title{font-size:.98rem}
 }
 /* Stack text + image only when two columns no longer fit (phones / very narrow) */
 @media (max-width:700px){
@@ -979,7 +1021,22 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
     <ul class="nav-links" id="navLinks">
       <li><a href="/about/" data-route data-nav="about">About</a></li>
       <li><a href="/contact/" data-route data-nav="contact">Contact</a></li>
-      <li><a href="/" data-route class="btn btn-solid">Start Your Journey</a></li>
+      <li class="nav-dd" id="journeyMenu">
+        <button type="button" class="btn btn-solid nav-dd-toggle" id="journeyToggle" aria-expanded="false" aria-controls="journeyList">Start Your Journey<svg class="nav-dd-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+        <ul class="nav-dd-menu" id="journeyList">
+          <li class="nav-dd-kicker" aria-hidden="true">Choose your path</li>
+          <li><a href="/surrogate-application/" data-route>
+            <span class="nav-dd-icon" aria-hidden="true"><svg viewBox="0 0 100 120"><path d="M50,22 C40,5 15,5 8,30 C2,55 20,85 50,112 C80,85 98,55 92,30 C85,5 60,5 50,22 Z"/><path d="M50,22 C48,55 50,85 50,112"/></svg></span>
+            <span class="nav-dd-text"><span class="nav-dd-title">Become a Surrogate</span><span class="nav-dd-sub">Take the 2-minute eligibility quiz</span></span>
+            <span class="nav-dd-arrow" aria-hidden="true">&rarr;</span>
+          </a></li>
+          <li><a href="/contact/?i=parent" data-route>
+            <span class="nav-dd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></svg></span>
+            <span class="nav-dd-text"><span class="nav-dd-title">Become a Parent</span><span class="nav-dd-sub">Book a private consultation</span></span>
+            <span class="nav-dd-arrow" aria-hidden="true">&rarr;</span>
+          </a></li>
+        </ul>
+      </li>
     </ul>
     <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -1268,6 +1325,7 @@ function route(){
   links.classList.remove('open');
   toggle.setAttribute('aria-expanded','false');
   toggle.setAttribute('aria-label','Open menu');
+  if(window.emberCloseJourneyMenu) window.emberCloseJourneyMenu();
   // Contact form: reset to a fresh state and pre-select interest from ?i=
   if(target === 'contact'){
     const sel = document.getElementById('f-interest');
@@ -1329,6 +1387,25 @@ document.addEventListener('keydown', e => {
     toggle.focus();
   }
 });
+
+/* ---------- Start Your Journey dropdown ---------- */
+(function(){
+  const dd = document.getElementById('journeyMenu');
+  const btn = document.getElementById('journeyToggle');
+  if(!dd || !btn) return;
+  function setOpen(open){
+    dd.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  window.emberCloseJourneyMenu = () => setOpen(false);
+  btn.addEventListener('click', () => setOpen(!dd.classList.contains('open')));
+  document.addEventListener('click', e => { if(!dd.contains(e.target)) setOpen(false); });
+  dd.addEventListener('focusout', e => { if(e.relatedTarget && !dd.contains(e.relatedTarget)) setOpen(false); });
+  dd.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && dd.classList.contains('open')){ e.stopPropagation(); setOpen(false); btn.focus(); }
+    if(e.key === 'ArrowDown' && e.target === btn){ e.preventDefault(); setOpen(true); dd.querySelector('.nav-dd-menu a').focus(); }
+  });
+})();
 
 /* ---------- Debug helper for form submissions ---------- */
 (function(){
