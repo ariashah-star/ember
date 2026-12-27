@@ -1869,7 +1869,7 @@ window.emberFieldError = function(errEl, field, msg){
     {tag:'Pregnancy history', q:'Have your pregnancies been healthy and full-term?', key:'healthy_preg', options:['Yes','No'], when:hadBirth},
     {tag:'Pregnancy history', q:'Are you currently raising a child of your own?', key:'raising_child', options:['Yes','No']},
     {tag:'About you', q:'Which state do you live in?', key:'state', input:'select', placeholder:'Select your state', choices:STATES},
-    {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', key:'citizen', options:['Yes','No']},
+    {tag:'About you', q:'Are you a U.S. citizen or permanent resident?', hint:'Permanent resident means you have a green card.', key:'citizen', options:['Yes','No']},
     {tag:'About you', q:'Do you have a valid U.S. work permit?', hint:'An Employment Authorization Document (EAD). Saying no is okay.', key:'work_permit', options:['Yes','No'], when:notCitizen, extra:true},
     {tag:'About you', q:"What's your date of birth?", key:'dob', input:'date', placeholder:'MM/DD/YYYY', auto:'bday'},
     {tag:'Health', q:'What are your height and weight?', key:'body', input:'body'},
