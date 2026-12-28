@@ -12,14 +12,22 @@
       "title": "High-Quality Surrogacy Agency for Intended Parents | Ember Surrogacy",
       "description": "A boutique, high-quality surrogacy agency for U.S. and international parents: under 2% of surrogates accepted, independent escrow, one dedicated case manager.",
       "image": "/images/couple-laughing-embracing-beach-at-sunset.jpg",
-      "legacyAnchors": { "ip-journey": "parent-journey", "ip-costs": "surrogacy-costs", "ip-faqs": "parent-faq" }
+      "legacyAnchors": {
+        "ip-journey": "parent-journey",
+        "ip-costs": "surrogacy-costs",
+        "ip-faqs": "parent-faq"
+      }
     },
     "surrogates": {
       "path": "/become-a-surrogate/",
       "title": "Become a Surrogate: Earn Up to $160K+ | High-Paying Agency | Ember",
       "description": "One of the highest-paying surrogacy agencies: up to $160K+ total pay, $70K to $110K base pay and your own lawyer. Try our pay calculator and see requirements.",
       "image": "/images/expectant-mother-smiling-as-daughter-rests-head.jpg",
-      "legacyAnchors": { "sur-pay": "compensation", "sur-requirements": "requirements", "sur-journey": "surrogate-journey" }
+      "legacyAnchors": {
+        "sur-pay": "compensation",
+        "sur-requirements": "requirements",
+        "sur-journey": "surrogate-journey"
+      }
     },
     "apply": {
       "path": "/surrogate-application/",
@@ -67,6 +75,12 @@
       "path": "/thank-you/",
       "title": "Thank You | Ember Surrogacy",
       "description": "Thank you for applying to Ember Surrogacy. A member of our team will be in touch soon.",
+      "noindex": true
+    },
+    "scout-consent": {
+      "path": "/scout-consent/",
+      "title": "Book Your Screening Call | Ember Surrogacy",
+      "description": "Book your screening call with your Ember Scout.",
       "noindex": true
     }
   }

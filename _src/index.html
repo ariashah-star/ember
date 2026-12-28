@@ -42,7 +42,7 @@ window.fakeUsPhone = function(d){
   window.emberAnalyticsOn = false;
   function gtag(){ if(window.emberAnalyticsOn) dataLayer.push(arguments); }
   // No analytics on the surrogate quiz or health data pages: visits there can reveal health information.
-  window.EMBER_NO_ANALYTICS_PAGES = ['apply', 'health-data'];
+  window.EMBER_NO_ANALYTICS_PAGES = ['apply', 'health-data', 'scout-consent'];
   // Which page a URL shows: clean paths like /become-a-surrogate/, plus old #/surrogates links.
   window.emberPageFor = function(loc){
     loc = loc || location;
@@ -1813,6 +1813,25 @@ section[id]{scroll-margin-top:var(--hdr,82px)}
 </main>
 
 <!-- ================================================== -->
+<!-- SCOUT CONSENT (personal link, noindex)             -->
+<!-- ================================================== -->
+<main class="page" data-page="scout-consent">
+  <div class="page-hero apply-hero">
+    <div class="wrap" style="max-width:640px">
+      <div class="form-card quiz-card" id="scForm">
+        <h1 style="font-size:1.5rem;margin-bottom:.6rem">Book your screening call</h1>
+        <p style="color:var(--espresso-soft);margin-bottom:1.2rem">Your Ember Scout can hold your first screening call. Please read and tick both boxes to book with them.</p>
+        <div class="quiz-consent"><input type="checkbox" id="scHealth"><label for="scHealth">I consent to Ember collecting my health information (pregnancy and birth history, height and weight, health history, IUD, smoking and substance use, recent tattoos or piercings, and what I share on my screening call) to evaluate my eligibility, as described in the <a href="/health-data-privacy/" data-route>Health Data Privacy Policy</a>. I can withdraw at any time.</label></div>
+        <div class="quiz-consent"><input type="checkbox" id="scScout"><label for="scScout">I consent to Ember sharing my pre-screen result and the reason for it (for example, 3 or more C-sections) with the Ember Scout who referred me or is assigned to me, so they can hold my screening call and ask about my health history to help Ember check my eligibility. Scouts work for Ember under a written agreement, never get my written answers or records, and may note what I share on the call in a private Ember form that goes only to Ember, keeping no copy. I can withdraw at any time (<a href="/health-data-privacy/#scouts" data-route>details</a>).</label></div>
+        <button type="button" class="btn btn-ember" id="scAgree" style="width:100%" disabled>Agree and book with my scout</button>
+        <p style="margin-top:1rem;font-size:.85rem;color:var(--espresso-soft)">Prefer not to? <button type="button" id="scEmber" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--ember);text-decoration:underline">Book with Ember&rsquo;s team instead</button>. Your application stays the same either way.</p>
+        <p id="scErr" role="alert" style="margin-top:.8rem;color:var(--ember);font-size:.85rem"></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================================================== -->
 <!-- CAREERS                                            -->
 <!-- ================================================== -->
 <main class="page" data-page="careers">
@@ -2803,6 +2822,36 @@ window.EmberLeads = {
     }
   }
 };
+
+/* ---------- Scout consent page (personal link: /scout-consent/#t=TOKEN) ---------- */
+// The token in the link's #fragment is never sent to the server in the URL or in a Referer header.
+// The page shows no health information. The Ember Leads script checks the token, saves the two
+// consents on that lead's CRM row, and answers with the booking link to send her to.
+(function(){
+  const token = () => { const m = location.hash.match(/[#&]t=([A-Za-z0-9_-]{20,})/); return m ? m[1] : ''; };
+  const $ = id => document.getElementById(id);
+  const err = msg => { const e = $('scErr'); if(e) e.textContent = msg; };
+  document.addEventListener('change', e => {
+    if(e.target && (e.target.id === 'scHealth' || e.target.id === 'scScout')) $('scAgree').disabled = !($('scHealth').checked && $('scScout').checked);
+  });
+  async function go(decision, btn){
+    const t = token();
+    if(!t){ err('This link is incomplete. Please use the link from your email or text, or email info@embersurrogacy.com.'); return; }
+    btn.disabled = true; err('');
+    const now = new Date().toISOString();
+    const fields = { t, decision };
+    if(decision === 'agree') Object.assign(fields, { consent_health_data: 'Yes', health_consented_at: now, consent_scout_share: 'Yes', scout_share_consented_at: now, scout_consent_version: '2-reason-and-call' });
+    const res = await window.EmberLeads.submit('scout_consent', fields);
+    if(res && res.booking && /^https:\/\//.test(res.booking)){ location.href = res.booking; return; }
+    btn.disabled = decision === 'agree' && !($('scHealth').checked && $('scScout').checked);
+    err('Something went wrong. Please email info@embersurrogacy.com and we\u2019ll help you book.');
+  }
+  document.addEventListener('click', e => {
+    if(!e.target) return;
+    if(e.target.id === 'scAgree' && $('scHealth').checked && $('scScout').checked) go('agree', e.target);
+    if(e.target.id === 'scEmber') go('ember', e.target);
+  });
+})();
 
 /* ---------- Form errors: tie the message to the field it is about ---------- */
 // Shows msg in the form's live error line, marks the field invalid, points the field at the message
